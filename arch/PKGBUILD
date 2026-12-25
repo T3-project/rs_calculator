@@ -1,0 +1,13 @@
+pkgname=rs-calculator
+pkgver=0.1.0.1
+pkgrel=1
+pkgdesc='Desktop calculator using Pleiades Lightweight'
+arch=('x86_64')
+url='https://github.com/T3-project/rs_calculator'
+depends=('glibc' 'gcc-libs' 'fontconfig' 'libxkbcommon' 'libxkbcommon-x11' 'libx11' 'libxcursor' 'libxi' 'libxrandr' 'wayland')
+options=('!debug')
+package() {
+  install -Dm755 "$startdir/rs-calculator" "$pkgdir/usr/bin/rs-calculator"
+  install -Dm644 "$startdir/rs-calculator.desktop" "$pkgdir/usr/share/applications/rs-calculator.desktop"
+  install -Dm644 "$startdir/rs-calculator.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/rs-calculator.svg"
+}

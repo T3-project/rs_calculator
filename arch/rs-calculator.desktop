@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[vi]=Máy tính
+Comment=Calculate expressions and convert units
+Exec=rs-calculator
+Icon=rs-calculator
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=math;finance;conversion;

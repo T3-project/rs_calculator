@@ -1,0 +1,48 @@
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: calculator-release
+  cancel-in-progress: false
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: calculator
+          path: arch
+      - name: Build Arch package
+        run: |
+          set -euo pipefail
+          base=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          echo "VERSION=$base+$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          sed -i "s/^pkgver=.*/pkgver=$base.$GITHUB_RUN_NUMBER/" arch/PKGBUILD
+          mkdir out
+          docker run --rm -v "$PWD/arch:/input:ro" -v "$PWD/out:/out" archlinux:base bash -ec '
+            pacman -Syu --noconfirm --needed base-devel
+            useradd -m builder
+            cp -R /input /home/builder/build
+            cd /home/builder/build
+            chown -R builder:builder .
+            runuser -u builder -- makepkg --nodeps --noconfirm
+            pacman -Qip ./*.pkg.tar.zst
+            cp ./*.pkg.tar.zst /out/
+          '
+          python3 -B .github/scripts/release.py manifest
+          (cd out && sha256sum ./*.pkg.tar.zst > SHA256SUMS)
+      - name: Publish rolling
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B .github/scripts/release.py publish

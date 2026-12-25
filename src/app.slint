@@ -1,0 +1,179 @@
+import { DesktopWindow, Action, Theme, Core } from "@pleiades";
+import { ListView, AboutSlint } from "std-widgets.slint";
+
+export struct PadKey { caption:string, col:float, row:int, span:float, tall:bool, numeric:bool, enabled:bool }
+export struct Record { expression:string, answer:string }
+
+export component Calculator inherits DesktopWindow {
+    title: "Calculator";
+    min-width: wide ? 684px : 360px;
+    min-height: 540px;
+    preferred-width: wide ? 700px : 360px;
+    preferred-height: 616px;
+    in property <int> mode;
+    private property <bool> wide: mode >= 1 && mode <= 4;
+    private property <bool> conversion: mode == 5;
+    in property <[PadKey]> keys;
+    in property <[Record]> history;
+    in property <[string]> choices;
+    in property <string> message;
+    in property <string> category;
+    in property <string> source;
+    in property <string> destination;
+    in property <string> output;
+    in-out property <string> formula;
+    in property <string> mode-name;
+    in property <bool> undoable;
+    in property <bool> redoable;
+    in property <bool> night;
+    in property <bool> left;
+    in property <bool> result;
+    in-out property <bool> about;
+    heading: mode-name;
+    dark: night;
+    controls-left: left;
+    can-back: undoable;
+    can-forward: redoable;
+    callback command(string);
+    callback select-item(int);
+    callback edit(string);
+    callback recall(int);
+    back => { command("undo"); }
+    forward => { command("redo"); }
+    choose => { command("modes"); }
+    menu => { command("menu"); }
+    forward-focus: scope;
+    public function position(offset:int) {
+        entry.focus();
+        entry.set-selection-offsets(offset,offset);
+    }
+    public function bottom() { list.content-y = min(0px, list.height - list.content-height); }
+    scope := FocusScope {
+        forward-focus: entry;
+        capture-key-pressed(e) => {
+            if (root.about && e.text == Key.Escape) { root.about = false; return accept; }
+            if (e.text == Key.Escape) { root.command(root.choices.length > 0 ? "dismiss" : "C"); return accept; }
+            if (e.modifiers.control && e.text == "z") { root.command("undo"); return accept; }
+            if (e.modifiers.control && e.text == "y") { root.command("redo"); return accept; }
+            if (e.text == "=") { root.command("="); return accept; }
+            if (root.result && e.text >= "0" && e.text <= "9") { entry.select-all(); }
+            return reject;
+        }
+        VerticalLayout {
+            padding: 11px; spacing: root.mode == 4 ? 0px : 12px;
+            screen := Rectangle {
+                vertical-stretch: 1;
+                border-radius: Core.windowRadius;
+                background: Theme.muted;
+                border-color: Theme.edge; border-width: 1px;
+                drop-shadow-blur: 4px; drop-shadow-offset-y: 1px; drop-shadow-color: #0001;
+                if root.conversion: Action {
+                    x: 6px; y: 8px; width: 160px; height: 38px; label: root.category + "  ▾";
+                    fill: transparent; weight: 700; triggered => { root.command("group"); }
+                }
+                list := ListView {
+                    x: 2px; y: parent.height - input.height - self.height - 1px; width: parent.width - 4px;
+                    height: root.conversion ? 0px : min(root.history.length * 37px, parent.height - input.height - 6px);
+                    visible: !root.conversion;
+                    for item[i] in root.history: Rectangle {
+                        height: 37px; width: list.width;
+                        background: area.has-hover ? Theme.key : transparent;
+                        Rectangle { y: 0px; height: 1px; background: Theme.edge; }
+                        HorizontalLayout {
+                            padding-left: 14px; padding-right: 18px;
+                            Text { vertical-alignment: center; text: item.expression; color: Theme.ink; font-size: 19px; overflow: elide; horizontal-stretch: 2; }
+                            Text { vertical-alignment: center; text: "="; color: Theme.ink; opacity: 0.55; width: 26px; }
+                            Text { vertical-alignment: center; text: item.answer; horizontal-alignment: right; color: Theme.ink; font-size: 19px; font-weight: 700; overflow: elide; horizontal-stretch: 1; }
+                        }
+                        area := TouchArea { clicked => { root.recall(i); } }
+                    }
+                }
+                input := Rectangle {
+                    x: 1px; width: parent.width - 2px;
+                    height: root.mode == 3 ? 128px : 68px;
+                    y: root.conversion ? parent.height * 0.18 : parent.height - self.height - 1px;
+                    background: root.conversion ? transparent : Theme.paper;
+                    border-bottom-left-radius: Core.windowRadius; border-bottom-right-radius: Core.windowRadius;
+                    Rectangle {
+                        x: 13px; y: 3px; width: parent.width - 58px; height: 39px; clip: true;
+                        entry := TextInput {
+                            text <=> root.formula;
+                            single-line: true; font-weight: 700; color: Theme.ink;
+                            font-size: root.conversion ? 26px : 21px;
+                            vertical-alignment: center;
+                            edited => { root.edit(self.text); }
+                            accepted => { root.command("="); }
+                        }
+                        if root.formula == "": Text { text: "0"; color: Theme.ink; opacity: 0.46; font-size: 22px; }
+                    }
+                    if !root.conversion: Action {
+                        x: parent.width - 44px; y: 4px; width: 36px; height: 36px;
+                        label: "⌫"; name: "Backspace"; fill: transparent; triggered => { root.command("⌫"); }
+                    }
+                    Text {
+                        x: 14px; y: 41px; height: 23px; width: parent.width - 24px;
+                        text: root.message; color: Theme.ink; opacity: 0.8; font-size: 14px; overflow: elide;
+                    }
+                    if root.mode == 3: Text {
+                        x: 14px; y: 67px; height: 54px; width: parent.width - 28px; font-family: "monospace";
+                        text: root.output; color: Theme.ink; font-size: 16px; horizontal-alignment: center;
+                    }
+                }
+                if root.conversion: Action {
+                    x: 8px; y: input.y + 45px; width: 212px; height: 36px;
+                    label: root.source + "  ▾"; fill: transparent; weight: 600; triggered => { root.command("from"); }
+                }
+                if root.conversion: Text {
+                    x: 14px; y: parent.height * 0.60; height: 42px; width: parent.width - 28px;
+                    text: root.output; color: Theme.ink; font-size: 26px; font-weight: 700; overflow: elide;
+                }
+                if root.conversion: Action {
+                    x: 8px; y: parent.height * 0.60 + 43px; width: 212px; height: 36px;
+                    label: root.destination + "  ▾"; fill: transparent; weight: 600; triggered => { root.command("to"); }
+                }
+            }
+            pad := Rectangle {
+                height: root.mode == 4 ? 0px : 236px;
+                property <length> cell: (self.width + 4px) / (root.conversion ? 3 : root.wide ? 10 : 5);
+                for k in root.keys: Action {
+                    x: k.col * pad.cell; y: k.row * 48px;
+                    width: pad.cell * k.span - 4px; height: k.tall ? 92px : 44px;
+                    label: k.caption; enabled: k.enabled;
+                    property <bool> digit: k.numeric;
+                    fill: k.caption == "=" ? Theme.accent : digit ? Theme.strong : Theme.key;
+                    ink: k.caption == "=" ? white : Theme.ink;
+                    size: digit || k.caption == "=" ? 19px : 16px;
+                    weight: digit || k.caption == "C" || k.caption == "=" ? 700 : 400;
+                    triggered => { root.command(k.caption); }
+                }
+            }
+        }
+        if root.choices.length > 0: Rectangle {
+            background: #0002;
+            TouchArea { clicked => { root.command("dismiss"); } }
+            Rectangle {
+                y: 6px; width: 248px; height: root.choices.length * 40px + 12px;
+                background: Theme.paper; border-radius: 12px; border-width: 1px; border-color: Theme.edge;
+                drop-shadow-blur: 12px; drop-shadow-color: #0003; drop-shadow-offset-y: 3px;
+                for choice[i] in root.choices: Action {
+                    x: 6px; y: 6px + 40px * i; height: 40px; width: parent.width - 12px;
+                    fill: transparent; label: choice; triggered => { root.select-item(i); }
+                }
+            }
+        }
+        if root.about: Rectangle {
+            background: #0003;
+            TouchArea { clicked => { root.about = false; } }
+            Rectangle {
+                width: 312px; height: 230px; border-radius: 12px; background: Theme.paper;
+                VerticalLayout {
+                    padding: 15px; spacing: 8px;
+                    Text { text: "Calculator  0.1.0"; horizontal-alignment: center; color: Theme.ink; font-size: 21px; font-weight: 700; }
+                    Text { text: "T3 Project · Pleiades Lightweight"; horizontal-alignment: center; color: Theme.ink; }
+                    AboutSlint {}
+                    Action { label: "Close"; height: 40px; triggered => { root.about = false; } }
+                }
+            }
+        }
+    }
+}
