@@ -27,7 +27,8 @@ jobs:
         run: |
           set -euo pipefail
           base=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
-          echo "VERSION=$base+$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          export VERSION="$base+$GITHUB_RUN_NUMBER"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           sed -i "s/^pkgver=.*/pkgver=$base.$GITHUB_RUN_NUMBER/" arch/PKGBUILD
           mkdir out
           docker run --rm -v "$PWD/arch:/input:ro" -v "$PWD/out:/out" archlinux:base bash -ec '
