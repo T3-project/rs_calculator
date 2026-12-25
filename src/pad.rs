@@ -159,3 +159,61 @@ pub fn layout(mode: usize, inv: bool, deg: bool, base: usize, width: usize) -> V
     }
     keys
 }
+
+pub fn guidance(text: &str) -> Option<String> {
+    let (function, rest) = text.split_once('(')?;
+    if rest.matches(')').count() > rest.matches('(').count() {
+        return None;
+    }
+    FIN.iter().find_map(|(key, args)| {
+        let name = if *key == "Currency conversion" {
+            "fx"
+        } else {
+            key
+        };
+        function
+            .eq_ignore_ascii_case(name)
+            .then(|| format!("{function}({args})"))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn argument_hints() {
+        assert_eq!(
+            guidance("pmt(1200,1%,"),
+            Some("pmt(principal, rate, periods)".into())
+        );
+        assert_eq!(guidance("fx(10,"), Some("fx(amount, exchange rate)".into()));
+        assert_eq!(guidance("fv(10,1%,2)"), None);
+    }
+    #[test]
+    fn keys_do_not_overlap() {
+        for mode in 0..MODES.len() {
+            let keys = layout(mode, false, true, 0, 0);
+            let columns = match mode {
+                0 => 5.,
+                5 => 3.,
+                _ => 10.,
+            };
+            let mut area = 0.;
+            for (i, a) in keys.iter().enumerate() {
+                let end = a.row + if a.tall { 2 } else { 1 };
+                area += a.span * (end - a.row) as f32;
+                assert!(a.col >= 0. && a.col + a.span <= columns + 0.001 && end <= 5);
+                for b in &keys[..i] {
+                    assert!(
+                        b.row >= end
+                            || a.row >= b.row + if b.tall { 2 } else { 1 }
+                            || a.col + a.span <= b.col + 0.001
+                            || b.col + b.span <= a.col + 0.001
+                    );
+                }
+            }
+            let expected = if mode == 4 { 0. } else { columns * 5. };
+            assert!((area - expected).abs() < 0.001);
+        }
+    }
+}

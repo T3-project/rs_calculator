@@ -67,7 +67,12 @@ impl State {
         w.set_undoable(!self.undo.is_empty());
         w.set_redoable(!self.redo.is_empty());
         w.set_result(self.result);
-        w.set_message(self.hint.as_str().into());
+        let guide = if self.mode == 2 && self.hint.is_empty() {
+            pad::guidance(&self.text)
+        } else {
+            None
+        };
+        w.set_message(guide.as_deref().unwrap_or(&self.hint).into());
         if self.mode == 5 {
             let (name, u) = units::GROUPS[self.group];
             w.set_category(name.into());
@@ -121,8 +126,11 @@ impl State {
         };
         match std::mem::take(&mut self.popup).as_str() {
             "modes" => {
+                if self.mode == 3 && i == 3 {
+                    self.sync(w);
+                    return;
+                }
                 if self.mode == 3
-                    && i != 3
                     && let Some(n) = self.word()
                 {
                     self.replace(n.to_string())
@@ -174,11 +182,8 @@ impl State {
                     self.history.clear();
                     w.set_history(ModelRc::default());
                 }
+                2 => w.set_about(true),
                 _ => {
-                    if i == 2 {
-                        w.set_about(true);
-                        return;
-                    }
                     let _ = w.hide();
                 }
             },
@@ -283,7 +288,6 @@ impl State {
             _ if key.ends_with("bit ▾") => self.popup = "width".into(),
             _ if key.ends_with('▾') => self.popup = "base".into(),
             _ => {
-                let finance = pad::FIN.iter().find(|(name, _)| *name == key);
                 let token = match key {
                     "NOR" => "↓".into(),
                     "x²" => "^2".into(),
@@ -321,11 +325,12 @@ impl State {
                 {
                     s.clear()
                 }
+                if self.result && token.starts_with('^') && (s.starts_with('-') || s.contains('×'))
+                {
+                    s = format!("({s})");
+                }
                 s.push_str(&token);
                 self.replace(s);
-                if let Some((_, args)) = finance {
-                    self.hint = format!("{token}{args})")
-                }
             }
         }
         self.sync(w);

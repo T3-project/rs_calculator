@@ -3,6 +3,10 @@
 Desktop calculator for Linux built with Rust and [Pleiades Lightweight](https://github.com/T3-project/pleiadesUIKit/tree/64a03115e0e007a168228b7e24aa44dab79fb503/crates/pleiades-lightweight).
 The layout takes inspiration from GNOME Calculator. The UI and engine are implemented independently.
 
+![Basic mode](docs/basic.png)
+
+![Advanced mode](docs/advanced.png)
+
 Run `cargo run --release --locked`. On Arch use Rust, base-devel, Fontconfig, libxkbcommon, libxkbcommon-x11 and X11 or Wayland.
 Open the title menu to switch modes. Enter or = evaluates, Escape clears, Ctrl+Z and Ctrl+Y undo and redo.
 Click a history row to recall its answer. The last 200 entries stay in memory until you close the app.
