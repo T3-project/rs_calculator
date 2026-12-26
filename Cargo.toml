@@ -8,7 +8,7 @@ num-complex = "0.4"
 slint = { version = "=1.19.1", default-features = false, features = ["std","compat-1-2","backend-winit","renderer-software"] }
 
 [build-dependencies]
-pleiades-lightweight = { version = "=0.1.0", git = "https://github.com/T3-project/pleiadesUIKit.git", rev = "64a03115e0e007a168228b7e24aa44dab79fb503" }
+pleiades-lightweight = { version = "=0.1.0", git = "https://github.com/T3-project/pleiadesUIKit.git", rev = "95798c3aaeb4a2841bf95bd96a7eba6bec32c16d" }
 
 [profile.dev]
 debug = 0

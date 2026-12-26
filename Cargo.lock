@@ -3026,7 +3026,7 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 [[package]]
 name = "pleiades-lightweight"
 version = "0.1.0"
-source = "git+https://github.com/T3-project/pleiadesUIKit.git?rev=64a03115e0e007a168228b7e24aa44dab79fb503#64a03115e0e007a168228b7e24aa44dab79fb503"
+source = "git+https://github.com/T3-project/pleiadesUIKit.git?rev=95798c3aaeb4a2841bf95bd96a7eba6bec32c16d#95798c3aaeb4a2841bf95bd96a7eba6bec32c16d"
 dependencies = [
  "serde_json",
  "slint-build",
