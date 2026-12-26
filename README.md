@@ -26,4 +26,4 @@ This app does not fetch currency quotes. See Menu → About for Slint attributio
 Run `cargo fmt --check`, `cargo test --release --locked`, `cargo build --release --locked` and
 `xvfb-run -a bash .github/scripts/smoke.sh` with xdotool. Main publishes an unsigned rolling Arch
 package after Quality. Signing belongs to [T3 Packages](https://github.com/T3-project/packages).
-SDK upgrades currently require updating both the Git revision and Cargo.lock.
+The Lightweight updater checks the released tag, publisher and build, then opens a Cargo pin PR and waits for Quality on the exact revision before merging.
